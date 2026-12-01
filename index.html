@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
 <title>WM 2026 – Spielplan & Kicktipp</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
@@ -11,13 +12,35 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{font:-apple-system-body}
 button,input{font:inherit}
-button:focus-visible,input:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-body{font-family:system-ui,-apple-system,sans-serif;background:#f1f5f9;color:#1e3a5f;min-height:100vh}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent-line);outline-offset:2px}
+:root{
+  --bg:#f1f5f9;--surface:#fff;--surface-2:#f8fafc;--text:#1e3a5f;--text-2:#475569;--text-sec:#64748b;
+  --border:#e2e8f0;--border-strong:#cbd5e1;--sep:#f1f5f9;
+  --accent-text:#2563eb;--accent-strong:#1d4ed8;--accent-bg:#eff6ff;--accent-bg-2:#dbeafe;--accent-border:#bfdbfe;--accent-line:#3b82f6;
+  --danger:#b91c1c;--positive:#15803d;--qualify-bg:#f0f9ff;
+  --gold-bg:#fefce8;--silver-bg:#f8fafc;--bronze-bg:#fff7ed;
+  --note-bg:#fff7ed;--note-border:#fed7aa;--note-text:#92400e;
+  --p5-bg:#dcfce7;--p5-fg:#166534;--p3-bg:#fef9c3;--p3-fg:#854d0e;--p2-bg:#fff7ed;--p2-fg:#9a3412;--p0-bg:#f1f5f9;--p0-fg:#64748b;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1220;--surface:#162032;--surface-2:#1c2940;--text:#e5edf7;--text-2:#cbd5e1;--text-sec:#a3b1c6;
+  --border:#2b3a52;--border-strong:#475569;--sep:#22304a;
+  --accent-text:#93c5fd;--accent-strong:#bfdbfe;--accent-bg:#172a4a;--accent-bg-2:#1e3a8a;--accent-border:#1e40af;--accent-line:#60a5fa;
+  --danger:#fca5a5;--positive:#86efac;--qualify-bg:#14233f;
+  --gold-bg:#2e2710;--silver-bg:#1c2940;--bronze-bg:#2e1f12;
+  --note-bg:#2e1f12;--note-border:#7c2d12;--note-text:#fed7aa;
+  --p5-bg:#14532d;--p5-fg:#bbf7d0;--p3-bg:#713f12;--p3-fg:#fef08a;--p2-bg:#7c2d12;--p2-fg:#fed7aa;--p0-bg:#22304a;--p0-fg:#cbd5e1;
+}}
+@media (prefers-contrast:more){:root{--text-2:#334155;--text-sec:#334155;--border:#94a3b8;--accent-text:#1d4ed8}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--text-2:#e2e8f0;--text-sec:#e2e8f0;--border:#64748b;--accent-text:#bfdbfe}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
 input[type=number]{-moz-appearance:textfield}
 ::-webkit-scrollbar{height:4px;width:4px}
-::-webkit-scrollbar-track{background:#f1f5f9}
-::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
 </style>
 </head>
 <body>
@@ -177,21 +200,28 @@ function Modal({game,onClose,onSave,existing}){
     document.addEventListener("keydown",onKey);
     return()=>{document.removeEventListener("keydown",onKey);prev&&prev.focus&&prev.focus();};
   },[]);
-  const inp={width:60,minHeight:48,textAlign:"center",background:"#fff",border:"2px solid #3b82f6",borderRadius:8,color:"#1e3a5f",fontSize:"1.4rem",fontWeight:700,padding:"6px",outline:"none"};
+  const valid=v=>/^\d{1,2}$/.test(v)&&+v<=20;
+  const ok=valid(h)&&valid(a);
+  const bad=(h!==""&&!valid(h))||(a!==""&&!valid(a));
+  const submit=e=>{e.preventDefault();if(ok)onSave({home:parseInt(h,10),away:parseInt(a,10)});};
+  const inp={width:60,minHeight:48,textAlign:"center",background:"var(--surface)",border:"2px solid var(--accent-line)",borderRadius:8,color:"var(--text)",fontSize:"1.4rem",fontWeight:700,padding:"6px",outline:"none"};
   return(
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(15,39,68,0.5)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999,padding:16}}>
-      <div role="dialog" aria-modal="true" aria-labelledby="tip-title" onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:14,padding:"22px 26px",width:"100%",maxWidth:330,boxShadow:"0 20px 60px rgba(30,58,95,0.2)"}}>
-        <div style={{fontSize:"0.75rem",color:"#64748b",marginBottom:6}}>{fmtDate(game.date)} · {game.time} · {game.venue}</div>
-        <div id="tip-title" style={{fontSize:"1rem",fontWeight:700,marginBottom:16,color:"#1e3a5f"}}>{FLAGS[game.home]||"🏳️"} {game.home} <span style={{color:"#3b82f6",margin:"0 5px"}}>vs</span> {game.away} {FLAGS[game.away]||"🏳️"}</div>
-        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20,justifyContent:"center"}}>
+      <div role="dialog" aria-modal="true" aria-labelledby="tip-title" onClick={e=>e.stopPropagation()} style={{background:"var(--surface)",borderRadius:14,padding:"22px 26px",width:"100%",maxWidth:330,boxShadow:"0 20px 60px rgba(30,58,95,0.2)"}}>
+        <div style={{fontSize:"0.75rem",color:"var(--text-sec)",marginBottom:6}}>{fmtDate(game.date)} · {game.time} · {game.venue}</div>
+        <div id="tip-title" style={{fontSize:"1rem",fontWeight:700,marginBottom:16,color:"var(--text)"}}>{FLAGS[game.home]||"🏳️"} {game.home} <span style={{color:"var(--accent-line)",margin:"0 5px"}}>vs</span> {game.away} {FLAGS[game.away]||"🏳️"}</div>
+        <form onSubmit={submit}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:bad?8:20,justifyContent:"center"}}>
           <input type="number" inputMode="numeric" min="0" max="20" value={h} onChange={e=>setH(e.target.value)} style={inp} placeholder="–" aria-label={`Tore ${game.home}`} autoFocus/>
-          <span aria-hidden="true" style={{color:"#475569",fontWeight:800,fontSize:"1.2rem"}}>:</span>
+          <span aria-hidden="true" style={{color:"var(--text-2)",fontWeight:800,fontSize:"1.2rem"}}>:</span>
           <input type="number" inputMode="numeric" min="0" max="20" value={a} onChange={e=>setA(e.target.value)} style={inp} placeholder="–" aria-label={`Tore ${game.away}`}/>
         </div>
+        {bad&&<div role="alert" style={{fontSize:"0.8rem",color:"var(--danger)",textAlign:"center",marginBottom:14}}>Bitte für beide Teams eine Zahl von 0 bis 20 eingeben.</div>}
         <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
-          <button onClick={onClose} style={{background:"#f1f5f9",border:"none",color:"#475569",padding:"8px 16px",minHeight:44,minWidth:44,borderRadius:8,cursor:"pointer",fontSize:"0.85rem"}}>Abbrechen</button>
-          <button onClick={()=>{if(h!==""&&a!=="")onSave({home:parseInt(h),away:parseInt(a)});}} style={{background:"#2563eb",border:"none",color:"#fff",padding:"8px 16px",minHeight:44,minWidth:44,borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.85rem"}}>Speichern</button>
+          <button type="button" onClick={onClose} style={{background:"var(--bg)",border:"none",color:"var(--text-2)",padding:"8px 16px",minHeight:44,minWidth:44,borderRadius:8,cursor:"pointer",fontSize:"0.85rem"}}>Abbrechen</button>
+          <button type="submit" disabled={!ok} style={{background:"#2563eb",border:"none",color:"#fff",padding:"8px 16px",minHeight:44,minWidth:44,borderRadius:8,cursor:ok?"pointer":"not-allowed",opacity:ok?1:0.45,fontWeight:700,fontSize:"0.85rem"}}>Speichern</button>
         </div>
+        </form>
       </div>
     </div>
   );
@@ -201,43 +231,44 @@ function GameCard({game,myTip,results,onTip,currentUser}){
   const r=results[game.id];
   const allowed=canTip(game.date,game.time);
   const started=isStarted(game.date,game.time);
+  const finished=isFinished(game.date,game.time);
   const isDE=game.home==="Deutschland"||game.away==="Deutschland";
   const pts=myTip&&r?calcPoints(myTip,r):null;
-  const ptsColor=pts>=5?"#166534":pts>=3?"#854d0e":pts>=2?"#9a3412":"#64748b";
-  const ptsBg=pts>=5?"#dcfce7":pts>=3?"#fef9c3":pts>=2?"#fff7ed":"#f1f5f9";
+  const ptsColor=pts>=5?"var(--p5-fg)":pts>=3?"var(--p3-fg)":pts>=2?"var(--p2-fg)":"var(--p0-fg)";
+  const ptsBg=pts>=5?"var(--p5-bg)":pts>=3?"var(--p3-bg)":pts>=2?"var(--p2-bg)":"var(--p0-bg)";
   return(
-    <div style={{background:"#fff",border:isDE?"1.5px solid #3b82f6":"1px solid #e2e8f0",borderRadius:10,padding:"10px 12px",boxShadow:"0 1px 3px rgba(30,58,95,0.06)"}}>
+    <div style={{background:"var(--surface)",border:isDE?"1.5px solid var(--accent-line)":"1px solid var(--border)",borderRadius:10,padding:"10px 12px",boxShadow:"0 1px 3px rgba(30,58,95,0.06)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6,flexWrap:"wrap",gap:4}}>
         <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-          <span style={{background:"#dbeafe",color:"#1d4ed8",fontSize:"0.75rem",padding:"1px 6px",borderRadius:99,fontWeight:700}}>Gr. {game.group}</span>
+          <span style={{background:"var(--accent-bg-2)",color:"var(--accent-strong)",fontSize:"0.75rem",padding:"1px 6px",borderRadius:99,fontWeight:700}}>Gr. {game.group}</span>
           {isDE&&<span style={{background:"#2563eb",color:"#fff",fontSize:"0.75rem",padding:"1px 6px",borderRadius:99,fontWeight:700}}>🇩🇪 DFB</span>}
         </div>
-        <span style={{fontSize:"0.75rem",color:"#475569"}}>{game.venue}</span>
+        <span style={{fontSize:"0.75rem",color:"var(--text-2)"}}>{game.venue}</span>
       </div>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:4}}>
         <div style={{flex:1,display:"flex",alignItems:"center",gap:6,minWidth:0}}>
           <span aria-hidden="true" style={{fontSize:"1.25rem",flexShrink:0}}>{FLAGS[game.home]||"🏳️"}</span>
-          <span style={{fontWeight:600,color:"#1e3a5f",fontSize:"1rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{game.home}</span>
+          <span style={{fontWeight:600,color:"var(--text)",fontSize:"1rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{game.home}</span>
         </div>
         <div style={{textAlign:"center",minWidth:76,flexShrink:0}}>
-          {r?<span style={{fontSize:"1.25rem",fontWeight:800,color:"#2563eb"}}>{r.home}:{r.away}</span>
-            :<span style={{fontSize:"0.82rem",color:"#64748b",fontWeight:700}}>{game.time}</span>}
-          <div style={{fontSize:"0.75rem",color:"#475569",marginTop:1}}>{fmtDate(game.date)}</div>
+          {r?<span style={{fontSize:"1.25rem",fontWeight:800,color:"var(--accent-text)"}}>{r.home}:{r.away}</span>
+            :<span style={{fontSize:"0.82rem",color:"var(--text-sec)",fontWeight:700}}>{game.time}</span>}
+          <div style={{fontSize:"0.75rem",color:"var(--text-2)",marginTop:1}}>{fmtDate(game.date)}</div>
         </div>
         <div style={{flex:1,display:"flex",alignItems:"center",gap:6,justifyContent:"flex-end",minWidth:0}}>
-          <span style={{fontWeight:600,color:"#1e3a5f",fontSize:"1rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textAlign:"right"}}>{game.away}</span>
+          <span style={{fontWeight:600,color:"var(--text)",fontSize:"1rem",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",textAlign:"right"}}>{game.away}</span>
           <span aria-hidden="true" style={{fontSize:"1.25rem",flexShrink:0}}>{FLAGS[game.away]||"🏳️"}</span>
         </div>
       </div>
-      <div style={{borderTop:"1px solid #f1f5f9",marginTop:8,paddingTop:6,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:5}}>
+      <div style={{borderTop:"1px solid var(--sep)",marginTop:8,paddingTop:6,display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:5}}>
         <div style={{display:"flex",gap:5,alignItems:"center",flexWrap:"wrap"}}>
-          {myTip&&<span style={{fontSize:"0.75rem",background:"#eff6ff",color:"#2563eb",padding:"2px 7px",borderRadius:99,border:"1px solid #bfdbfe"}}>Tipp: {myTip.home}:{myTip.away}</span>}
+          {myTip&&<span style={{fontSize:"0.75rem",background:"var(--accent-bg)",color:"var(--accent-text)",padding:"2px 7px",borderRadius:99,border:"1px solid var(--accent-border)"}}>Tipp: {myTip.home}:{myTip.away}</span>}
           {pts!==null&&<span style={{fontSize:"0.75rem",fontWeight:700,background:ptsBg,color:ptsColor,padding:"2px 7px",borderRadius:99}}>{pts} Pkt</span>}
         </div>
         {currentUser&&(
-          allowed?<button onClick={onTip} style={{background:"#2563eb",border:"none",color:"#fff",padding:"6px 16px",minHeight:44,minWidth:72,borderRadius:8,cursor:"pointer",fontSize:"0.85rem",fontWeight:700}} aria-label={`${myTip?"Tipp ändern":"Tippen"}: ${game.home} gegen ${game.away}`}>{myTip?"Ändern":"Tipp"}</button>
-          :started?<span style={{fontSize:"0.75rem",color:"#475569"}}>Läuft/Beendet</span>
-          :<span style={{fontSize:"0.75rem",color:"#b91c1c",fontWeight:600}}>⏸ Gesperrt</span>
+          allowed?<button onClick={onTip} style={{background:"#2563eb",border:"none",color:"#fff",padding:"6px 16px",minHeight:44,minWidth:72,borderRadius:8,cursor:"pointer",fontSize:"0.85rem",fontWeight:700}} aria-label={`${myTip?"Tipp ändern":"Tippen"}: ${game.home} gegen ${game.away}`}>{myTip?"Ändern":"Tippen"}</button>
+          :started?<span style={{fontSize:"0.75rem",color:"var(--text-2)",fontWeight:600}}>{finished?"Beendet":"Läuft"}</span>
+          :<span style={{fontSize:"0.75rem",color:"var(--text-2)",fontWeight:600}}>Tippen geschlossen</span>
         )}
       </div>
     </div>
@@ -246,33 +277,37 @@ function GameCard({game,myTip,results,onTip,currentUser}){
 
 function GroupTable({group,results}){
   const t=calcTable(group,results);
-  const th={fontSize:"0.75rem",color:"#64748b",fontWeight:600,padding:"4px 5px",textAlign:"center"};
-  const td={fontSize:"0.75rem",padding:"5px 5px",textAlign:"center",color:"#1e3a5f"};
+  const abbr={textDecoration:"none",cursor:"help"};
+  const th={fontSize:"0.75rem",color:"var(--text-sec)",fontWeight:600,padding:"4px 5px",textAlign:"center"};
+  const td={fontSize:"0.75rem",padding:"5px 5px",textAlign:"center",color:"var(--text)"};
   return(
-    <div style={{background:"#fff",border:"1px solid #e2e8f0",borderRadius:10,overflow:"hidden",boxShadow:"0 1px 3px rgba(30,58,95,0.05)"}}>
+    <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:10,overflow:"hidden",boxShadow:"0 1px 3px rgba(30,58,95,0.05)"}}>
       <div style={{background:"#1e3a5f",padding:"7px 12px",color:"#fff",fontSize:"0.78rem",fontWeight:700}}>Gruppe {group}</div>
       <div style={{overflowX:"auto"}}>
         <table style={{width:"100%",borderCollapse:"collapse",minWidth:300}}>
-          <thead><tr style={{background:"#f8fafc"}}>
+          <thead><tr style={{background:"var(--surface-2)"}}>
             <th style={{...th,textAlign:"left",paddingLeft:10}}>#</th>
             <th style={{...th,textAlign:"left"}}>Team</th>
-            <th style={th}>Sp</th><th style={th}>S</th><th style={th}>U</th><th style={th}>N</th>
-            <th style={th}>Tore</th><th style={th}>TD</th>
-            <th style={{...th,fontWeight:700,color:"#1d4ed8"}}>Pkt</th>
+            <th style={th}><abbr title="Spiele" style={abbr}>Sp</abbr></th><th style={th}><abbr title="Siege" style={abbr}>S</abbr></th><th style={th}><abbr title="Unentschieden" style={abbr}>U</abbr></th><th style={th}><abbr title="Niederlagen" style={abbr}>N</abbr></th>
+            <th style={th}>Tore</th><th style={th}><abbr title="Tordifferenz" style={abbr}>TD</abbr></th>
+            <th style={{...th,fontWeight:700,color:"var(--accent-strong)"}}><abbr title="Punkte" style={abbr}>Pkt</abbr></th>
           </tr></thead>
           <tbody>{t.map((r,i)=>(
-            <tr key={r.n} style={{borderTop:"1px solid #f1f5f9",background:i<2?"#f0f9ff":"#fff"}}>
-              <td style={{...td,paddingLeft:10,color:"#475569",fontWeight:600}}>{i+1}</td>
+            <tr key={r.n} style={{borderTop:"1px solid var(--sep)",borderBottom:i===1?"2px solid var(--accent-line)":undefined,background:i<2?"var(--qualify-bg)":"var(--surface)"}}>
+              <td style={{...td,paddingLeft:10,color:"var(--text-2)",fontWeight:600}}>{i+1}</td>
               <td style={{...td,textAlign:"left",fontWeight:i<2?700:400,whiteSpace:"nowrap"}}>
-                <span style={{marginRight:4}}>{FLAGS[r.n]||"🏳️"}</span>{r.n}
+                <span aria-hidden="true" style={{marginRight:4}}>{FLAGS[r.n]||"🏳️"}</span>{r.n}{i<2&&<span style={{position:"absolute",width:1,height:1,overflow:"hidden",clip:"rect(0 0 0 0)"}}> (direkt qualifiziert)</span>}
               </td>
               <td style={td}>{r.sp}</td><td style={td}>{r.g}</td><td style={td}>{r.u}</td><td style={td}>{r.v}</td>
               <td style={td}>{r.tf}:{r.ta}</td>
-              <td style={{...td,color:r.td>0?"#15803d":r.td<0?"#dc2626":"#64748b"}}>{r.td>0?"+":""}{r.td}</td>
-              <td style={{...td,fontWeight:700,color:"#2563eb"}}>{r.pts}</td>
+              <td style={{...td,color:r.td>0?"var(--positive)":r.td<0?"var(--danger)":"var(--text-sec)"}}>{r.td>0?"+":""}{r.td}</td>
+              <td style={{...td,fontWeight:700,color:"var(--accent-text)"}}>{r.pts}</td>
             </tr>
           ))}</tbody>
         </table>
+      </div>
+      <div style={{fontSize:"0.75rem",color:"var(--text-2)",padding:"6px 12px 8px",borderTop:"1px solid var(--sep)"}}>
+        <span aria-hidden="true" style={{display:"inline-block",width:16,borderTop:"2px solid var(--accent-line)",verticalAlign:"middle",marginRight:6}}></span>Plätze 1 und 2 sind direkt für das Sechzehntelfinale qualifiziert.
       </div>
     </div>
   );
@@ -287,12 +322,12 @@ function Leaderboard({users,allTips,results}){
     });
     return{...u,pts,exact,tend};
   }).sort((a,b)=>b.pts-a.pts||b.exact-a.exact);
-  if(!scored.length)return<div style={{textAlign:"center",color:"#475569",padding:"28px 0",fontSize:"0.85rem"}}>Noch keine Teilnehmer.</div>;
+  if(!scored.length)return<div style={{textAlign:"center",color:"var(--text-2)",padding:"28px 0",fontSize:"0.85rem"}}>Noch keine Teilnehmer.</div>;
   const th={fontSize:"0.75rem",color:"#93c5fd",fontWeight:600,padding:"6px 8px",textAlign:"center"};
-  const td={fontSize:"0.78rem",padding:"7px 8px",textAlign:"center",color:"#1e3a5f"};
+  const td={fontSize:"0.78rem",padding:"7px 8px",textAlign:"center",color:"var(--text)"};
   const medal=i=>i===0?"🥇":i===1?"🥈":i===2?"🥉":i+1;
   return(
-    <div style={{background:"#fff",border:"1px solid #e2e8f0",borderRadius:10,overflow:"hidden"}}>
+    <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:10,overflow:"hidden"}}>
       <table style={{width:"100%",borderCollapse:"collapse"}}>
         <thead><tr style={{background:"#1e3a5f"}}>
           <th style={{...th,textAlign:"left",paddingLeft:12}}>#</th>
@@ -301,12 +336,12 @@ function Leaderboard({users,allTips,results}){
           <th style={{...th,color:"#fff",fontWeight:700}}>Punkte</th>
         </tr></thead>
         <tbody>{scored.map((u,i)=>(
-          <tr key={u.id} style={{borderTop:"1px solid #f1f5f9",background:i===0?"#fefce8":i===1?"#f8fafc":i===2?"#fff7ed":"#fff"}}>
-            <td style={{...td,paddingLeft:12,fontWeight:700,color:i===0?"#d97706":i===1?"#64748b":i===2?"#b45309":"#475569"}}>{medal(i)}</td>
+          <tr key={u.id} style={{borderTop:"1px solid var(--sep)",background:i===0?"var(--gold-bg)":i===1?"var(--silver-bg)":i===2?"var(--bronze-bg)":"var(--surface)"}}>
+            <td style={{...td,paddingLeft:12,fontWeight:700,color:i===0?"#d97706":i===1?"var(--text-sec)":i===2?"#b45309":"var(--text-2)"}}>{medal(i)}</td>
             <td style={{...td,textAlign:"left",fontWeight:600}}>{u.name}</td>
-            <td style={{...td,color:"#15803d",fontWeight:600}}>{u.exact}x</td>
+            <td style={{...td,color:"var(--positive)",fontWeight:600}}>{u.exact}x</td>
             <td style={td}>{u.tend}x</td>
-            <td style={{...td,fontWeight:800,fontSize:"0.92rem",color:"#2563eb"}}>{u.pts}</td>
+            <td style={{...td,fontWeight:800,fontSize:"0.92rem",color:"var(--accent-text)"}}>{u.pts}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -318,27 +353,27 @@ function Register({onRegister}){
   const[name,setName]=useState("");
   const[email,setEmail]=useState("");
   const[err,setErr]=useState("");
-  const inp={width:"100%",minHeight:44,padding:"10px 12px",border:"1px solid #cbd5e1",borderRadius:8,fontSize:"0.88rem",color:"#1e3a5f",outline:"none"};
+  const inp={width:"100%",minHeight:44,padding:"10px 12px",border:"1px solid var(--border-strong)",borderRadius:8,fontSize:"0.88rem",color:"var(--text)",outline:"none"};
   const go=()=>{
     if(!name.trim())return setErr("Bitte Namen eingeben.");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return setErr("Bitte gültige E-Mail eingeben.");
     onRegister(name.trim(),email.trim());
   };
   return(
-    <div style={{background:"#fff",border:"1px solid #bfdbfe",borderRadius:14,padding:"22px",maxWidth:360,margin:"0 auto",boxShadow:"0 4px 20px rgba(30,58,95,0.1)"}}>
-      <h3 style={{margin:"0 0 4px",color:"#1e3a5f",fontSize:"1.05rem"}}>🏆 Kicktipp beitreten</h3>
-      <p style={{margin:"0 0 16px",fontSize:"0.78rem",color:"#64748b"}}>Name & E-Mail eintragen und automatisch mitspielen.</p>
+    <div style={{background:"var(--surface)",border:"1px solid var(--accent-border)",borderRadius:14,padding:"22px",maxWidth:360,margin:"0 auto",boxShadow:"0 4px 20px rgba(30,58,95,0.1)"}}>
+      <h3 style={{margin:"0 0 4px",color:"var(--text)",fontSize:"1.05rem"}}>🏆 Kicktipp beitreten</h3>
+      <p style={{margin:"0 0 16px",fontSize:"0.78rem",color:"var(--text-sec)"}}>Name & E-Mail eintragen und automatisch mitspielen.</p>
       <div style={{marginBottom:10}}>
-        <label htmlFor="reg-name" style={{fontSize:"0.75rem",color:"#64748b",display:"block",marginBottom:3}}>Name</label>
+        <label htmlFor="reg-name" style={{fontSize:"0.75rem",color:"var(--text-sec)",display:"block",marginBottom:3}}>Name</label>
         <input id="reg-name" autoComplete="name" value={name} onChange={e=>{setName(e.target.value);setErr("");}} style={inp} placeholder="Max Mustermann"/>
       </div>
       <div style={{marginBottom:14}}>
-        <label htmlFor="reg-email" style={{fontSize:"0.75rem",color:"#64748b",display:"block",marginBottom:3}}>E-Mail</label>
+        <label htmlFor="reg-email" style={{fontSize:"0.75rem",color:"var(--text-sec)",display:"block",marginBottom:3}}>E-Mail</label>
         <input id="reg-email" autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setErr("");}} style={inp} placeholder="max@beispiel.de" type="email"/>
       </div>
-      {err&&<div role="alert" style={{color:"#b91c1c",fontSize:"0.75rem",marginBottom:8}}>{err}</div>}
+      {err&&<div role="alert" style={{color:"var(--danger)",fontSize:"0.75rem",marginBottom:8}}>{err}</div>}
       <button onClick={go} style={{background:"#2563eb",border:"none",color:"#fff",padding:"10px",minHeight:44,borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:"0.88rem",width:"100%"}}>Registrieren & mitspielen</button>
-      <p style={{margin:"8px 0 0",fontSize:"0.75rem",color:"#475569",textAlign:"center"}}>Daten werden lokal im Browser gespeichert.</p>
+      <p style={{margin:"8px 0 0",fontSize:"0.75rem",color:"var(--text-2)",textAlign:"center"}}>Daten werden lokal im Browser gespeichert.</p>
     </div>
   );
 }
@@ -354,6 +389,7 @@ function App(){
   const[modal,setModal]=useState(null);
   const[loading,setLoading]=useState(false);
   const[lastFetch,setLastFetch]=useState(null);
+  const[fetchErr,setFetchErr]=useState(null);
 
   const saveResults=r=>{setResults(r);ls.set("wm26_res",r);};
 
@@ -361,7 +397,7 @@ function App(){
     if(!silent)setLoading(true);
     try{
       const started=GAMES.filter(g=>isStarted(g.date,g.time));
-      if(!started.length){setLoading(false);return;}
+      if(!started.length){setLoading(false);if(!silent)setFetchErr("Noch keine Ergebnisse – das Turnier hat noch nicht begonnen.");return;}
       const res=await fetch("https://api.anthropic.com/v1/messages",{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
@@ -371,15 +407,16 @@ function App(){
           messages:[{role:"user",content:`WM 2026 Ergebnisse suchen. JSON zurückgeben:\n${started.map(g=>`ID ${g.id}: ${g.home} vs ${g.away} (${g.date} ${g.time})`).join("\n")}`}]
         })
       });
+      if(!res.ok)throw new Error(`HTTP ${res.status}`);
       const data=await res.json();
       const text=data.content.filter(b=>b.type==="text").map(b=>b.text).join("");
       const parsed=JSON.parse(text.replace(/```json|```/g,"").trim());
       if(parsed.results){
         const nr={...results};
         parsed.results.forEach(r=>{nr[r.id]={home:r.home,away:r.away};});
-        saveResults(nr);setLastFetch(new Date());
+        saveResults(nr);setLastFetch(new Date());setFetchErr(null);
       }
-    }catch(e){console.error(e);}
+    }catch(e){console.error(e);setFetchErr("Ergebnisse konnten nicht geladen werden. Bitte später erneut versuchen.");}
     setLoading(false);
   };
 
@@ -409,12 +446,14 @@ function App(){
   const myTips=me?(allTips[me.id]||{}):{};
   const displayGames=grp==="Alle"?GAMES:GAMES.filter(g=>g.group===grp);
 
-  const tabS=t=>({background:"none",border:"none",borderBottom:tab===t?"3px solid #2563eb":"3px solid transparent",color:tab===t?"#2563eb":"#64748b",padding:"11px 0",minHeight:48,flex:1,cursor:"pointer",fontWeight:tab===t?700:400,fontSize:"0.82rem"});
+  const tabS=t=>({background:"none",border:"none",borderTop:tab===t?"3px solid var(--accent-text)":"3px solid transparent",color:tab===t?"var(--accent-text)":"var(--text-sec)",padding:"8px 0 10px",minHeight:52,flex:1,cursor:"pointer",fontWeight:tab===t?700:500,fontSize:"0.85rem"});
+  const TABS=[["Spielplan","📅"],["Gruppen","📊"],["Kicktipp","🏆"]];
+  const goTab=t=>{setTab(t);try{window.scrollTo({top:0});}catch{}};
 
   return(
-    <div style={{minHeight:"100vh",background:"#f1f5f9",color:"#1e3a5f"}}>
+    <div style={{minHeight:"100vh",background:"var(--bg)",color:"var(--text)"}}>
       {/* Header */}
-      <div style={{background:"linear-gradient(135deg,#1e3a5f,#1d4ed8)",padding:"14px 14px 10px",boxShadow:"0 2px 10px rgba(30,58,95,0.2)"}}>
+      <div style={{background:"linear-gradient(135deg,#1e3a5f,#1d4ed8)",padding:"calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left))",boxShadow:"0 2px 10px rgba(30,58,95,0.2)"}}>
         <div style={{maxWidth:680,margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
           <div>
             <h1 style={{margin:0,fontSize:"1.3rem",fontWeight:800,color:"#fff"}}>⚽ WM 2026</h1>
@@ -431,23 +470,29 @@ function App(){
             {lastFetch&&<div style={{fontSize:"0.75rem",color:"#bfdbfe",marginTop:2}}>Stand: {lastFetch.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</div>}
           </div>
         </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{background:"#fff",borderBottom:"1px solid #e2e8f0",position:"sticky",top:0,zIndex:100,boxShadow:"0 1px 3px rgba(0,0,0,0.05)"}}>
-        <div style={{maxWidth:680,margin:"0 auto",display:"flex"}}>
-          {["Spielplan","Gruppen","Kicktipp"].map(t=><button key={t} style={tabS(t)} onClick={()=>setTab(t)} aria-pressed={tab===t}>{t}</button>)}
+        <div role="status" aria-live="polite" style={{maxWidth:680,margin:"0 auto"}}>
+          {fetchErr&&<div style={{marginTop:10,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,background:"rgba(255,255,255,0.15)",border:"1px solid rgba(255,255,255,0.4)",borderRadius:8,padding:"4px 4px 4px 12px",fontSize:"0.8rem",color:"#fff"}}>
+            <span>{fetchErr}</span>
+            <button onClick={()=>setFetchErr(null)} aria-label="Hinweis schließen" style={{background:"none",border:"none",color:"#fff",minWidth:44,minHeight:44,cursor:"pointer",fontSize:"1.1rem"}}>×</button>
+          </div>}
         </div>
       </div>
 
-      <div style={{maxWidth:680,margin:"0 auto",padding:"12px 10px 40px"}}>
+      {/* Tab bar (bottom, iOS style) */}
+      <nav aria-label="Bereiche" style={{background:"var(--surface)",borderTop:"1px solid var(--border)",position:"fixed",left:0,right:0,bottom:0,zIndex:100,paddingBottom:"env(safe-area-inset-bottom)",boxShadow:"0 -1px 3px rgba(0,0,0,0.05)"}}>
+        <div style={{maxWidth:680,margin:"0 auto",display:"flex",paddingLeft:"env(safe-area-inset-left)",paddingRight:"env(safe-area-inset-right)"}}>
+          {TABS.map(([t,ic])=><button key={t} style={tabS(t)} onClick={()=>goTab(t)} aria-current={tab===t?"page":undefined}><span aria-hidden="true" style={{display:"block",fontSize:"1.2rem",lineHeight:1.2}}>{ic}</span>{t}</button>)}
+        </div>
+      </nav>
+
+      <div style={{maxWidth:680,margin:"0 auto",padding:"12px calc(10px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))"}}>
 
         {tab==="Spielplan"&&(
           <>
             <div style={{overflowX:"auto",marginBottom:10,paddingBottom:2}}>
               <div style={{display:"flex",gap:8,minWidth:"max-content"}}>
                 {["Alle",...GROUPS].map(g=>(
-                  <button key={g} onClick={()=>setGrp(g)} style={{background:grp===g?"#2563eb":"#fff",border:"1px solid",borderColor:grp===g?"#2563eb":"#e2e8f0",color:grp===g?"#fff":"#64748b",padding:"6px 14px",minHeight:44,minWidth:44,borderRadius:99,cursor:"pointer",fontSize:"0.85rem",fontWeight:grp===g?700:400,whiteSpace:"nowrap"}} aria-pressed={grp===g}>
+                  <button key={g} onClick={()=>setGrp(g)} style={{background:grp===g?"#2563eb":"var(--surface)",border:"1px solid",borderColor:grp===g?"#2563eb":"var(--border)",color:grp===g?"#fff":"var(--text-sec)",padding:"6px 14px",minHeight:44,minWidth:44,borderRadius:99,cursor:"pointer",fontSize:"0.85rem",fontWeight:grp===g?700:400,whiteSpace:"nowrap"}} aria-pressed={grp===g}>
                     {g==="Alle"?"Alle":`Gruppe ${g}`}
                   </button>
                 ))}
@@ -471,13 +516,13 @@ function App(){
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
             {!me&&<Register onRegister={register}/>}
             {me&&(
-              <div style={{background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:10,padding:"10px 14px",fontSize:"0.8rem",color:"#1d4ed8"}}>
+              <div style={{background:"var(--accent-bg)",border:"1px solid var(--accent-border)",borderRadius:10,padding:"10px 14px",fontSize:"0.8rem",color:"var(--accent-strong)"}}>
                 ✅ Du nimmst als <strong>{me.name}</strong> teil. Gib im Spielplan deine Tipps ab!
               </div>
             )}
             <div>
               <h3 style={{margin:"0 0 8px",fontSize:"0.92rem",fontWeight:700}}>🏆 Gesamtwertung</h3>
-              <div style={{background:"#fff7ed",border:"1px solid #fed7aa",borderRadius:8,padding:"7px 12px",fontSize:"0.75rem",color:"#92400e",marginBottom:8}}>
+              <div style={{background:"var(--note-bg)",border:"1px solid var(--note-border)",borderRadius:8,padding:"7px 12px",fontSize:"0.75rem",color:"var(--note-text)",marginBottom:8}}>
                 <strong>Punkte:</strong> Exaktes Ergebnis = 5 · Gleiche Tordifferenz = 3 · Richtige Tendenz = 2
               </div>
               <Leaderboard users={users} allTips={allTips} results={results}/>
@@ -488,16 +533,16 @@ function App(){
                 <div style={{display:"flex",flexDirection:"column",gap:5}}>
                   {GAMES.filter(g=>myTips[g.id]||results[g.id]).map(g=>{
                     const r=results[g.id],t=myTips[g.id],pts=calcPoints(t,r);
-                    const ptsColor=pts>=5?"#166534":pts>=3?"#854d0e":pts>=2?"#9a3412":"#64748b";
-                    const ptsBg=pts>=5?"#dcfce7":pts>=3?"#fef9c3":pts>=2?"#fff7ed":"#f1f5f9";
+                    const ptsColor=pts>=5?"var(--p5-fg)":pts>=3?"var(--p3-fg)":pts>=2?"var(--p2-fg)":"var(--p0-fg)";
+                    const ptsBg=pts>=5?"var(--p5-bg)":pts>=3?"var(--p3-bg)":pts>=2?"var(--p2-bg)":"var(--p0-bg)";
                     return(
-                      <div key={g.id} style={{background:"#fff",border:"1px solid #e2e8f0",borderRadius:8,padding:"8px 12px",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6}}>
+                      <div key={g.id} style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:8,padding:"8px 12px",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:6}}>
                         <div style={{fontSize:"0.76rem",fontWeight:600,minWidth:0}}>
                           {FLAGS[g.home]||"🏳️"} {g.home} vs {g.away} {FLAGS[g.away]||"🏳️"}
                         </div>
                         <div style={{display:"flex",gap:7,alignItems:"center",flexWrap:"wrap"}}>
-                          {r&&<span style={{fontSize:"0.75rem",color:"#64748b"}}>Ergebnis: <strong>{r.home}:{r.away}</strong></span>}
-                          {t&&<span style={{fontSize:"0.75rem",color:"#2563eb"}}>Tipp: <strong>{t.home}:{t.away}</strong></span>}
+                          {r&&<span style={{fontSize:"0.75rem",color:"var(--text-sec)"}}>Ergebnis: <strong>{r.home}:{r.away}</strong></span>}
+                          {t&&<span style={{fontSize:"0.75rem",color:"var(--accent-text)"}}>Tipp: <strong>{t.home}:{t.away}</strong></span>}
                           {t&&r&&<span style={{fontSize:"0.75rem",fontWeight:700,background:ptsBg,color:ptsColor,padding:"1px 7px",borderRadius:99}}>{pts} Pkt</span>}
                         </div>
                       </div>
